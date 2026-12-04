@@ -3,7 +3,8 @@
 #   dist/Shamil-<version>-mac.zip      Shamil.app (Apple Silicon + Intel), Node.js bundled
 #   dist/Shamil-Setup-<version>.exe    Windows installer (64-bit), Node.js bundled
 #
-# Needs: node + npm, makensis (NSIS), rsvg-convert, python3 (pip: icnsutil), zip, ImageMagick (convert).
+# Needs: node + npm, makensis (NSIS), rsvg-convert (or python3 + pip: cairosvg as a fallback),
+# python3 (pip: icnsutil), zip, ImageMagick (convert).
 # Works on Linux and macOS. Everything is fetched from the npm registry only.
 set -euo pipefail
 
@@ -40,13 +41,35 @@ rm -rf "$PAY/node_modules/pdfjs-dist/web" "$PAY/node_modules/pdfjs-dist/build" "
        "$PAY/node_modules/pdfjs-dist/types" "$PAY/node_modules/@tesseract.js-data/ara/4.0.0" "$PAY/node_modules/@tesseract.js-data/eng/4.0.0"
 rm -rf "$PAY/node_modules/@napi-rs/canvas-"*            # platform binaries are added per platform below
 rm -f "$PAY/node_modules/tesseract.js-core/"*.wasm.js      # browser-only copies of the OCR engine (Node uses .js + .wasm)
+# The Library's optional "smarter search" model backend (@huggingface/transformers) pulls in
+# onnxruntime-node + onnxruntime-web + sharp — every platform's binaries bundled inside each
+# package, not split like @napi-rs/canvas's — which alone is ~400 MB. Dropping it here keeps
+# the installer at its original size. It means "Smarter search" is not available in the built
+# app (embeddings.js reports a clear message instead of failing oddly) — only in `npm start`
+# from source, where the optionalDependency is actually installed. The Library's default,
+# always-on lexical search (no model, no network) is unaffected either way.
+(cd "$PAY" && npm uninstall @huggingface/transformers --no-save --silent >/dev/null 2>&1 || true)
+# npm re-resolves optional platform binaries for @napi-rs/canvas as a side effect of the
+# uninstall above, which re-adds this build machine's own platform binary (e.g. Linux, when
+# cross-building the Mac app) — strip it again, after, not just before.
+rm -rf "$PAY/node_modules/@napi-rs/canvas-"*
 CANVAS_VER="$(node -p "require('$PAY/node_modules/@napi-rs/canvas/package.json').version")"
 
 # ---------------------------------------------------------------- 2. icons
 ICON="$WORK/icon"
 mkdir -p "$ICON"
-rsvg-convert -w 1024 -h 1024 "$ROOT/public/icon.svg" -o "$ICON/icon-1024.png"
-for s in 16 32 48 64 128 256 512; do rsvg-convert -w $s -h $s "$ROOT/public/icon.svg" -o "$ICON/icon-$s.png"; done
+if command -v rsvg-convert >/dev/null 2>&1; then
+  for s in 16 32 48 64 128 256 512 1024; do rsvg-convert -w $s -h $s "$ROOT/public/icon.svg" -o "$ICON/icon-$s.png"; done
+else
+  # rsvg-convert isn't always installable (e.g. some minimal Linux build hosts); cairosvg
+  # (pip install cairosvg) renders the same SVG → PNG without it.
+  echo "  (rsvg-convert not found — using cairosvg instead)"
+  python3 -c "
+import cairosvg
+for s in [16, 32, 48, 64, 128, 256, 512, 1024]:
+    cairosvg.svg2png(url='$ROOT/public/icon.svg', write_to='$ICON/icon-%d.png' % s, output_width=s, output_height=s)
+"
+fi
 python3 - "$ICON" <<'PY'
 import sys, icnsutil
 d = sys.argv[1]

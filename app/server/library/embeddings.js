@@ -149,9 +149,13 @@ export async function downloadModel(dataDir, onProgress) {
     modelState = { enabled: true, ready: true, loading: false, error: null };
     return { ok: true };
   } catch (err) {
-    modelState = { enabled: false, ready: false, loading: false, error: String(err?.message || err) };
+    const notInstalled = err?.code === 'ERR_MODULE_NOT_FOUND';
+    const message = notInstalled
+      ? 'This copy of Shamil was built without the smarter-search engine (it is a large download kept out of the installer). Run Shamil from source with "npm install" to use it.'
+      : String(err?.message || err);
+    modelState = { enabled: false, ready: false, loading: false, error: message };
     pipelinePromise = null;
-    return { ok: false, error: modelState.error };
+    return { ok: false, error: message };
   }
 }
 
