@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#0E1B2A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Shamil</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="bar">
+    <div class="brand"><img src="icon.svg" alt="" /><span>Shamil</span><small class="brand-ar" lang="ar">شامل</small></div>
+    <button class="chip folder" id="folderBtn" title="Choose a folder"><span class="ico">▤</span><span id="folderName">Choose folder</span></button>
+    <label class="toggle" title="Also read files inside subfolders"><input type="checkbox" id="recursive" /><span>Subfolders</span></label>
+    <label class="toggle" title="Read the text inside images and scanned PDFs (slower). Off = sort by names, document text and type only."><input type="checkbox" id="ocrToggle" /><span>OCR</span></label>
+    <button class="btn" id="scanBtn" disabled>Scan</button>
+    <button class="btn primary" id="sortBtn" disabled><span class="magnet">◎</span> Sort</button>
+    <div class="spacer"></div>
+    <input class="search" id="search" type="search" placeholder="Find a file…" autocomplete="off" />
+    <button class="btn ghost" id="dupBtn" disabled title="Find duplicate files">Duplicates <span class="count" id="dupCount" hidden></span></button>
+    <button class="btn ghost" id="applyBtn" disabled>Apply to disk</button>
+    <button class="btn ghost" id="undoBtn" disabled title="Put every file back where it was">Undo</button>
+    <button class="btn ghost" id="newBtn" hidden title="Start over with a new folder">↺ New sort</button>
+    <button class="btn ghost icon" id="phoneBtn" title="Open on your phone">📱</button>
+    <button class="btn ghost icon" id="quitBtn" hidden title="Close Shamil">⏻</button>
+  </header>
+
+  <!-- Loading screen shown while Shamil reads, sorts or compares files -->
+  <div class="busy" id="progress" hidden>
+    <div class="busycard" role="status" aria-live="polite">
+      <div class="orbit" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+      <h3 id="progressTitle">Working…</h3>
+      <div class="track"><div class="fill" id="progressFill"></div></div>
+      <p id="progressText">Starting…</p>
+      <p class="eta" id="progressEta"></p>
+      <button class="btn danger" id="stopBtn" title="Stop now">Stop</button>
+    </div>
+  </div>
+
+  <!-- Shown when a sort or an apply has finished -->
+  <div class="done" id="done" hidden>
+    <button class="close" id="doneClose" aria-label="Close">×</button>
+    <div id="doneBody"></div>
+  </div>
+
+  <main id="stage">
+    <canvas id="canvas"></canvas>
+
+    <section class="empty" id="empty">
+      <h1>Point Shamil at a messy folder.</h1>
+      <p>It reads every file — documents, slides and sheets — and pulls them into clear groups. Turn on <b>OCR</b> to also read the text inside photos and scans in English, Arabic and Lisān ud-Daʿwat. <b>Everything runs on this computer. Nothing is uploaded.</b></p>
+      <div class="quick" id="quick"></div>
+      <button class="btn primary big" id="emptyPick">Choose a folder</button>
+    </section>
+
+    <div class="legend" id="legend"></div>
+    <div class="zoom">
+      <button id="zoomIn" title="Zoom in">+</button>
+      <button id="zoomOut" title="Zoom out">−</button>
+      <button id="zoomFit" title="Fit to screen">⤢</button>
+    </div>
+    <div class="toast" id="toast" hidden></div>
+    <footer class="credit">Developed by: <b>Shabbir Maanak</b></footer>
+  </main>
+
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <button class="close" id="drawerClose" aria-label="Close">×</button>
+    <div id="drawerBody"></div>
+  </aside>
+
+  <div class="modal" id="modal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <button class="close" id="modalClose" aria-label="Close">×</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

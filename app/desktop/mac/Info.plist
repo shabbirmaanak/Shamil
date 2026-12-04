@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Shamil</string>
+  <key>CFBundleDisplayName</key><string>Shamil</string>
+  <key>CFBundleIdentifier</key><string>app.shamil.desktop</string>
+  <key>CFBundleVersion</key><string>__VERSION__</string>
+  <key>CFBundleShortVersionString</key><string>__VERSION__</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleExecutable</key><string>Shamil</string>
+  <key>CFBundleIconFile</key><string>Shamil</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSAppleEventsUsageDescription</key><string>Shamil uses Finder to move duplicates to the Trash and to bring them back when you press Undo.</string>
+  <key>NSDesktopFolderUsageDescription</key><string>Shamil reads the folder you choose to sort it. Nothing is uploaded.</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>Shamil reads the folder you choose to sort it. Nothing is uploaded.</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>Shamil reads the folder you choose to sort it. Nothing is uploaded.</string>
+  <key>NSRemovableVolumesUsageDescription</key><string>Shamil can sort folders on USB sticks and external drives.</string>
+  <key>NSNetworkVolumesUsageDescription</key><string>Shamil can sort folders on network drives.</string>
+  <key>NSHumanReadableCopyright</key><string>Shamil — offline file sorter. Developed by: Shabbir Maanak</string>
+</dict>
+</plist>

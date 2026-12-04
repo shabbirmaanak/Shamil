@@ -14,3 +14,13 @@ npm-debug.log*
 
 # Unpacked application bundle (packaged as Shamil-0.3.0-mac.zip)
 Shamil.app/
+
+# app/ build & model data
+app/models/ocr/*.traineddata*
+dist/
+build/
+.vercel
+
+# video/ render scratch
+video/frames/
+video/scenes/

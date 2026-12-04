@@ -1,0 +1,114 @@
+# Shamil (شامل) — project handoff for Claude Code
+
+Shamil is an **offline desktop file sorter** for Mac and Windows. You point it at any folder (Desktop, Downloads, office archives, USB or external drives). It reads every file (PDF, DOCX, PPTX, XLSX, text and images, with optional Arabic and English OCR). Then it groups files by meaning and shows the groups on a physics canvas in a local web UI. Files never leave the machine. There is no cloud AI.
+
+- **Owner / credit:** Shabbir Maanak. "Developed by: Shabbir Maanak" must stay in the app footer and on the site.
+- **Former name:** Omnisort. It was renamed because omnisort.win already exists. Legacy names are still handled on purpose (see below).
+- **Version:** 0.3.0
+- **Context:** the user works in English, Arabic and Lisān ud-Daʿwat (LSD, Arabic script). Arabic and LSD support is a core feature, not an extra.
+
+## Repo layout
+
+```
+app/        The Shamil app (Node.js ESM local server + canvas web UI)
+website/    Static landing page (Vercel-ready) incl. the tutorial video
+video/      Scripts that filmed/rendered the marketing tutorial (Playwright + ffmpeg)
+docs/       Original PRD (as "Omnisort AI") and the al-jisr OCR business-logic doc
+```
+
+## app/ — how it works
+
+- `server/index.js` is the local HTTP server. It serves `public/` and the JSON API.
+  - **Port 4949.** The server binds `0.0.0.0` so phones can connect.
+  - Requests from localhost skip the PIN. Other devices on the LAN need the 6-digit PIN.
+  - The PIN is random on each start. `SHAMIL_PIN` sets a fixed PIN.
+  - Host and Origin are checked against CSRF.
+- Flags:
+  - `--open` opens the browser.
+  - `--app` opens a dedicated window using Edge, Chrome or Brave with its own profile in `~/.shamil/window`. It runs as a single instance and exits automatically 45 s after the last `/api/ping`.
+  - `--local-only` turns phone access off.
+  - `--port`.
+- **Data folder:** `~/.shamil`. On first run it is migrated from `~/.omnisort`. `SHAMIL_OCR_DIR` overrides the OCR language-data folder. The desktop builds use `~/.shamil/models/ocr`.
+- `server/extract.js` reads file text:
+  - pdfjs-dist **legacy** build. Use `task.destroy()`, not `doc.destroy()`.
+  - fflate for Office zips.
+  - Each file has a timeout and a size limit.
+- `server/ocr.js` runs tesseract.js **offline** with `ara` and `eng` data from `@tesseract.js-data/*`. `scripts/setup-ocr.js` copies that data in on postinstall. OCR is **off by default**. It can run on all files or on one file from the drawer button. An OCR timeout resets the worker.
+  - Optional `@napi-rs/canvas` (dynamic import) handles OCR of scanned PDFs and photo dHash. **Known gap:** it is not listed in `package.json`. `scripts/build-desktop.sh` expects it in `node_modules`. Add it as an optionalDependency and verify.
+- `server/cluster.js` + `server/sort-worker.js` group the files.
+  - TF-IDF and cosine k-means with k-means++ seeding, several restarts, and k chosen by silhouette. `maxK = min(16, n-1, max(3, round(1.6·√n)))`.
+  - This runs in a worker thread, so **Stop** cancels it right away.
+  - Group names come from category dictionaries plus a coverage filter: a term must appear in at least 50% of the group's files.
+  - Arabic normalisation folds ه/ة, ي/ى, ك/ک and strips harakat, but the original spelling is kept for display.
+- `server/duplicates.js` finds four kinds of duplicates:
+  - exact (hash, plus a quick hash of the first and last 64 KB);
+  - same text (MinHash LSH, 32 hashes, bands of 4, threshold 0.8);
+  - similar photos (dHash, Hamming distance ≤5, only on request);
+  - versions (filename-family regex).
+  It suggests which file to keep. **Nothing is ever deleted without explicit user consent.** Removed files go to the OS Trash or Recycle Bin.
+- `server/apply.js` applies a sort:
+  - Modes: shortcut folders in `_Shamil/` (default) or move. Reviewed duplicates go to `_Shamil Duplicates/`.
+  - Every operation is written to **`undo_sort.json` (v2)** in the sorted folder: move, symlink, hardlink, copy, review, trash (with `trashPath`).
+  - Undo replays newest first, restores files from the Trash, and reports any problems: missing, conflict, drive-missing, moved-away, error.
+  - It still reads the legacy `undo_duplicates.json` and cleans up legacy `_Omnisort*` folders.
+- `server/system.js` holds the OS helpers:
+  - Mac: native folder picker via JXA; trash and restore via Finder; drives from `/sbin/mount` and `/Volumes`.
+  - Windows: `IFileOpenDialog` via PowerShell `-EncodedCommand`; Recycle Bin via VisualBasic `DeleteFile`; restore via `Shell.Application` Namespace(10); drive names from `Win32_LogicalDisk`.
+  - Linux: `gio trash`.
+  - The Trash action is blocked on removable and network drives.
+- `public/` is the UI: canvas physics, glass design, a loader with ETA, disclaimer checkboxes before sorting and before duplicates, done cards, an undo panel with the groups→pile animation, and the 📱 phone-access modal.
+  - **Palette:** `#0E1B2A` `#17324A` `#2F5D7C` `#E7EDF2` `#C9A227` (gold accent).
+- API endpoints (all `/api/...`):
+  - info, ping, quit, auth;
+  - fs, pick-folder, job, estimate, scan, workspace, sort, cancel;
+  - item/:id, item/:id/ocr, item/:id/correct, file/:id, search;
+  - duplicates, duplicates/photos, duplicates/resolve, duplicates/restore;
+  - move-item, rename-pod, forget-overrides, apply, undo, undo-info, undo/forget;
+  - open-folder, reset, reveal, ground-truth.jsonl.
+
+### Run / test
+```bash
+cd app
+npm install                # postinstall copies OCR language data
+npm start                  # http://localhost:4949
+npm test                   # scripts/selftest.js
+```
+Launchers for end users: `start-mac.command` and `start-windows.bat`. Each one stops an old copy on port 4949, checks dependencies, runs `npm install`, then starts the server.
+
+### Desktop builds
+`scripts/build-desktop.sh` (run on Linux or Mac; needs rsvg-convert, icnsutil, ImageMagick and NSIS):
+- It bundles Node **22** runtimes from npm: `node-bin-darwin-arm64`, `node-darwin-x64`, `node-win-x64`.
+- It trims the payload. **Keep** tesseract-core's `.js` + `.wasm` files and delete the `*.wasm.js` ones. Node needs the former.
+- **Mac:** `Shamil.app`, a universal app with the bash launcher `desktop/mac/Shamil` and bundle ID `app.shamil.desktop`. It is not signed, so users must click "Open Anyway" in System Settings → Privacy & Security once, or run `xattr -dr com.apple.quarantine /Applications/Shamil.app`.
+- **Windows:** per-user NSIS installer (`desktop/win/installer.nsi`) to `%LOCALAPPDATA%\Programs\Shamil`. `Shamil.vbs` launches node.exe hidden. It is not signed, so users see SmartScreen: More info → Run anyway.
+- Last build outputs (not in this repo because they're too big):
+  - `Shamil-0.3.0-mac.zip`, 120 MB, sha256 `0faf3ac5d6bd242b5cfcfcf49cbeab62bf12bc1f4327ed1e633b8656d6b8946f`
+  - `Shamil-Setup-0.3.0.exe`, 40 MB, sha256 `389aa06d7b0d41a6d8684d89485978d26a072427f6cf5fbce8875289134a3c83`
+  - Copies are in `~/Documents/Media Sort/Shamil Desktop/` on the owner's Mac.
+
+## website/
+- Static HTML/CSS/JS with no build step. To preview: `node preview-server.js` → http://localhost:5050. While previewing, `/downloads/*` is served from `../Shamil Desktop`.
+- **`assets/config.js` is the only file to edit per release:** version, download URLs, checksums, contact email, tutorial video path.
+- `vercel.json` sets security headers. `.vercelignore` keeps the preview tooling out of the deploy.
+
+## video/
+- `film.py` films the real app with a Playwright CDP screencast, a fake cursor, and scene markers written to timeline.json.
+- `gfx.py` renders cards and captions as HTML → PNG.
+- `render.py` builds per-scene encodes → concat → a synthesized music pad. Output is `Shamil-Tutorial.mp4` (1:46, 1080p, now in `website/assets/shamil-tutorial.mp4`).
+- `film_phone.py` is the **unfinished** phone-access tutorial. It films the desktop 📱 modal, then a phone context entering the PIN, browsing, searching and previewing. Its never-finished render step would put the phone footage in a phone mockup with captions.
+- Paths are hard-coded to `/home/claude/film/...`. Change them to a local folder before running. The demo data was a 45-file sample "Downloads" folder (English, Arabic and LSD docs, invoices, scans, duplicates). Recreate a similar one.
+
+## Status / open work
+1. **GitHub:** push this project to `https://github.com/shabbirmaanak/Shamil.git` (branch `main`). Put the installers on a **GitHub Release v0.3.0**, not in git, because the Mac zip is over 100 MB. Add a `.gitignore` for `node_modules`, `models/ocr/*.traineddata` and build outputs. Fill in the README download section.
+2. **Vercel:** deploy `website/` only after the owner has reviewed it on localhost and provided credentials. First set the real download URLs (for example the GitHub Release links) in `assets/config.js`. The 0.1 and 0.2 changelog entries have no dates yet. Ask the owner.
+3. **Phone-access tutorial video:** finish `video/film_phone.py` and add a render step.
+4. **Not yet tested on real hardware:** Windows features (dialogs, Recycle Bin restore) and Mac Finder trash/restore inside the packaged app.
+5. **Optional:** check trademark/domain for "Shamil". An iOS app named "Shamil | شامل" exists in Utilities.
+6. **LSD OCR model slot:** the plan is to add an LSD recognition model later. It must stay **offline**. The al-jisr OCR uses Gemini (cloud), so it is reference only; see `docs/`.
+
+## Rules for working on this project
+- **Offline only.** No cloud AI, telemetry or remote fonts in the app. The owner's users have critical files.
+- **Never delete user files without consent.** Use the OS Trash, and log every change to `undo_sort.json`.
+- Keep Mac and Windows at feature parity.
+- Keep the credit "Developed by: Shabbir Maanak".
+- When `.command` files are copied around they lose their executable bit. Run `chmod +x start-mac.command`.

@@ -1,0 +1,28 @@
+{
+  "name": "shamil",
+  "version": "0.3.0",
+  "description": "Shamil — offline, local-first semantic file sorter with a physics canvas. Files never leave your computer.",
+  "type": "module",
+  "main": "server/index.js",
+  "bin": { "shamil": "server/index.js" },
+  "scripts": {
+    "start": "node --max-old-space-size=4096 server/index.js --open",
+    "start:local-only": "node server/index.js --open --local-only",
+    "postinstall": "node scripts/setup-ocr.js",
+    "test": "node scripts/selftest.js"
+  },
+  "engines": { "node": ">=18.17" },
+  "dependencies": {
+    "@tesseract.js-data/ara": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "fflate": "^0.8.2",
+    "pdfjs-dist": "^6.5.438",
+    "tesseract.js": "^7.0.0"
+  },
+  "optionalDependencies": {
+    "@napi-rs/canvas": "^1.2.1"
+  },
+  "author": "Shabbir Maanak",
+  "license": "UNLICENSED",
+  "private": true
+}

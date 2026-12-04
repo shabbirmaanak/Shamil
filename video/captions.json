@@ -1,0 +1,10 @@
+[
+ {"from":"start","to":"disclaimer","speed":1.2,"title":"Choose any folder","sub":"Downloads, Desktop, an external drive or a USB stick"},
+ {"from":"disclaimer","to":"scan","speed":2.2,"title":"You stay in control","sub":"Tick once to confirm — nothing changes on disk yet"},
+ {"from":"scan","to":"sort","speed":1.2,"title":"Shamil reads every file","sub":"PDF, Word, Excel, slides and scans — with a live time estimate"},
+ {"from":"sort","to":"ocr","speed":1.3,"title":"Press Sort","sub":"Files fly into clear, named groups by what they're about"},
+ {"from":"ocr","to":"dups","speed":1.4,"title":"Reads Arabic & LSD scans","sub":"Search in Arabic or English — OCR runs fully offline"},
+ {"from":"dups","to":"apply","speed":2.3,"title":"Finds duplicates","sub":"Copies, same-text files, look-alike photos — never deleted without your OK"},
+ {"from":"apply","to":"undo","speed":1.6,"title":"Apply to your folder","sub":"Shortcut folders by default — your originals stay where they are"},
+ {"from":"undo","to":"end","speed":1.7,"title":"Undo everything","sub":"One click — even days later. Removed copies come back from the Trash"}
+]

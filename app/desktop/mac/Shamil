@@ -1,0 +1,11 @@
+#!/bin/bash
+# Shamil.app launcher: runs the bundled Node.js (Apple Silicon or Intel) with the app.
+RES="$(cd "$(dirname "$0")/../Resources" && pwd)"
+case "$(uname -m)" in
+  arm64) NODE="$RES/node/arm64/node" ;;
+  *)     NODE="$RES/node/x86_64/node" ;;
+esac
+mkdir -p "$HOME/.shamil/models/ocr"
+export SHAMIL_OCR_DIR="$HOME/.shamil/models/ocr"
+cd "$RES/app" || exit 1
+exec "$NODE" --max-old-space-size=4096 "$RES/app/server/index.js" --app >>"$HOME/.shamil/shamil-app.log" 2>&1
