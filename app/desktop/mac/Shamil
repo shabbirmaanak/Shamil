@@ -8,4 +8,5 @@ esac
 mkdir -p "$HOME/.shamil/models/ocr"
 export SHAMIL_OCR_DIR="$HOME/.shamil/models/ocr"
 cd "$RES/app" || exit 1
+echo "[$(date '+%Y-%m-%d %H:%M:%S')] launcher script started" >>"$HOME/.shamil/shamil-app.log"
 exec "$NODE" --max-old-space-size=4096 "$RES/app/server/index.js" --app >>"$HOME/.shamil/shamil-app.log" 2>&1

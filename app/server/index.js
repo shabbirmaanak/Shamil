@@ -1048,6 +1048,7 @@ if (APP_MODE) {
 
 server.listen(PORT, LOCAL_ONLY ? '127.0.0.1' : '0.0.0.0', async () => {
   const local = `http://localhost:${PORT}`;
+  console.log(`  [+${Math.round(process.uptime() * 1000)}ms since node process start] server listening`);
   console.log('\n  Shamil ' + VERSION + ' — running offline on this computer');
   console.log('  Developed by: Shabbir Maanak');
   console.log('  ─────────────────────────────────────────────');
@@ -1060,7 +1061,7 @@ server.listen(PORT, LOCAL_ONLY ? '127.0.0.1' : '0.0.0.0', async () => {
   initOcr().then((w) => console.log(w ? `  OCR ready: ${ocrLangs().join(' + ')}\n` : '  OCR not available\n'));
   if (APP_MODE) {
     const how = openAppWindow(local);
-    console.log('  Window opened with: ' + how + '\n');
+    console.log(`  [+${Math.round(process.uptime() * 1000)}ms since node process start] window opened with: ${how}\n`);
   } else if (flag('--open')) {
     const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start ""' : 'xdg-open';
     exec(`${cmd} ${local}`);
