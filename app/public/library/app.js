@@ -377,3 +377,10 @@ $('#backupToolBtn').addEventListener('click', () => {
 $('#hamburger').addEventListener('click', () => $('#side').classList.toggle('open'));
 
 boot().catch((err) => toast('Could not open the Library: ' + err.message));
+
+// In the --app desktop window, the server exits 45s after the last /api/ping (it thinks
+// the window was closed). The sorter's own page pings itself every 15s to stay alive; this
+// page needs to as well, or the server quietly kills itself while someone is still using
+// the Library — every request then fails with "connection refused" out of nowhere.
+setInterval(() => { fetch('/api/ping', { cache: 'no-store' }).catch(() => {}); }, 15000);
+fetch('/api/ping', { cache: 'no-store' }).catch(() => {});
