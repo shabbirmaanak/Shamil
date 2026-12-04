@@ -16,6 +16,7 @@ import { slug, normalize } from './cluster.js';
 import { applyPlan, undo, undoStatus, journalSummary, appendJournal, forgetJournal, UNDO_FILE, LINK_DIR, REVIEW_DIR, LEGACY_DUP_UNDO, safeFolderName } from './apply.js';
 import { pickFolderNative, listDrives, moveToTrash, trashAvailable } from './system.js';
 import { findSets, isPhoto, photoHash } from './duplicates.js';
+import { createLibraryHandler, createLibraryState } from './library/routes.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -477,6 +478,12 @@ async function body(req) {
   return chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {};
 }
 
+// ---------------------------------------------------------------- Khidmat Guzar Library mode
+const libraryState = createLibraryState();
+const libraryApi = createLibraryHandler(libraryState, {
+  send, body, isLocal, authed, extract, extOf, kindOf, MIME, LOCAL_ONLY, DATA_DIR, logError,
+});
+
 function lanUrls() {
   const urls = [];
   for (const list of Object.values(os.networkInterfaces())) {
@@ -565,6 +572,8 @@ async function handleApi(req, res, url) {
       pin: isLocal(req) ? PIN : undefined, ocr: ocrLangs(), platform: process.platform, lsd: ocrLangs().some((l) => !['ara', 'eng'].includes(l)),
     });
   }
+  // Mounted before the PIN gate below: a share link's token is itself the credential.
+  if (p.startsWith('/api/library/')) return await libraryApi(req, res, url);
   if (!authed(req)) return send(res, 401, { error: 'PIN required' });
 
   if (p === '/api/fs') return send(res, 200, await listDirs(url.searchParams.get('path')));
@@ -964,7 +973,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 403, { error: 'Cross-origin request blocked' });
     }
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
-    let f = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1));
+    let f = url.pathname === '/' ? 'index.html' : url.pathname === '/library' || url.pathname === '/library/' ? 'library/index.html' : decodeURIComponent(url.pathname.slice(1));
     const full = path.join(PUBLIC, path.normalize(f));
     if (!full.startsWith(PUBLIC)) return send(res, 403, 'Forbidden');
     const data = await fsp.readFile(full).catch(() => null);

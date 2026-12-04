@@ -86,6 +86,21 @@ Launchers for end users: `start-mac.command` and `start-windows.bat`. Each one s
   - `Shamil-Setup-0.3.0.exe`, 40 MB, sha256 `389aa06d7b0d41a6d8684d89485978d26a072427f6cf5fbce8875289134a3c83`
   - Copies are in `~/Documents/Media Sort/Shamil Desktop/` on the owner's Mac.
 
+## Khidmat Guzar Library mode (`server/library/`, `public/library/`)
+A second mode inside the same app and server, reached at `/library` (linked from the sorter's top bar). A fixed-category archive with its own persistent SQLite database, plus offline semantic ("by meaning") search — the two items from the original upgrade handoff, built together. New, distinct UI (sidebar + document list, a calmer "archive" look) rather than the sorter's physics canvas; same server, same install, same PIN.
+
+- **Storage:** `Documents/Khidmat Archive/` by default — `Bayaan/ Sabaq/ Ilmi Mawaad/ Waaz/ Awraaq/ Kutub/ Manzoori/ Reports/ Other/` plus `.khidmat/archive.db`. Files are **copied in**; the original is never touched. Changing a document's category physically moves its file (`server/library/storage.js`).
+- **Database:** `server/library/db.js`, via Node's built-in `node:sqlite` (ships with Node 22, which is exactly what `build-desktop.sh` already bundles — no extra native module, no extra platform-binary problem). Docs table + an FTS5 virtual table for prefix search across title/tags/Mauze/notes/filename (works with LSD/Arabic, same as the sorter's search). Also holds share-link tokens, settings, and RAG chunks/embeddings.
+- **Hijri date:** `server/library/hijri.js` — the civil/tabular Islamic calendar (same algorithm family as ICU's `islamic-civil`), converted locally; no lookup service. Accurate to within the normal ±1 day any tabular Hijri calendar has against real moon sighting.
+- **Status workflow:** Draft → Under review → Manzoor, a plain field on each document.
+- **Share links:** a random token + expiry (1 / 7 / 30 days) stored in the db. `GET /api/library/share/:token` is mounted *before* the PIN gate in `server/index.js` — the token is itself the credential — but still refuses a non-local caller when phone access (`--local-only`) is off.
+- **Backup:** one click zips the whole library (files + `.khidmat/archive.db`) via the OS's own `zip` (mac/Linux) or `Compress-Archive` (Windows) — no bundled zip library.
+- **Offline RAG ("search by meaning with sources"), `server/library/embeddings.js` + `rag.js`:** extracted text (reusing `server/extract.js`) is chunked into passages and embedded, so a search result always points at the exact passage that matched, not just the file. Two backends, recorded per chunk as `embed_kind` so a query only ever compares like-with-like:
+  - **`lexical` (default, always on, zero network):** a feature-hashed bag-of-words vector built from `cluster.js`'s own tokenizer (same Arabic/LSD normalisation the sorter uses). Verified: ranks genuinely related passages well above unrelated ones in both English and Arabic/LSD, with no model and no network.
+  - **`model` (optional, off by default):** sentence embeddings from a small multilingual model via `@huggingface/transformers` (optionalDependency, same pattern as `@napi-rs/canvas`). The model is fetched **once**, only when the user clicks "Download model & enable" in the Library's "Smarter search" panel, and cached under `~/.shamil/models/embeddings`; after that it never calls out. Document text and queries are still never sent anywhere — only the generic pretrained weights are downloaded, the same way the tesseract OCR language data already ships. **Not verified end-to-end in this environment** — the sandbox's network policy blocks `huggingface.co`, so only the lexical backend, the npm install, and the graceful-fallback path (missing model → silently uses lexical) were actually run. Test the real download on a normal internet connection before relying on it.
+  - Level 2 from the handoff (written answers from a local LLM) is **not built** — out of scope for this pass, left as a clear extension point on top of `rag.js`'s chunk index.
+- API: all under `/api/library/...` — `info`, `open`, `docs`, `search`, `doc/:id` (GET/PATCH/DELETE), `file/:id`, `add` (raw-body upload, not multipart — one `POST` per file with `?category=&filename=`), `backup`, `share` (POST/DELETE), `share/:token` (public), `rag/enable`, `rag/status`.
+
 ## website/
 - Static HTML/CSS/JS with no build step. To preview: `node preview-server.js` → http://localhost:5050. While previewing, `/downloads/*` is served from `../Shamil Desktop`.
 - **`assets/config.js` is the only file to edit per release:** version, download URLs, checksums, contact email, tutorial video path.
@@ -105,6 +120,9 @@ Launchers for end users: `start-mac.command` and `start-windows.bat`. Each one s
 4. **Not yet tested on real hardware:** Windows features (dialogs, Recycle Bin restore) and Mac Finder trash/restore inside the packaged app.
 5. **Optional:** check trademark/domain for "Shamil". An iOS app named "Shamil | شامل" exists in Utilities.
 6. **LSD OCR model slot:** the plan is to add an LSD recognition model later. It must stay **offline**. The al-jisr OCR uses Gemini (cloud), so it is reference only; see `docs/`.
+7. **Khidmat Guzar Library's optional model-based search:** implemented (`server/library/embeddings.js`'s `model` backend) but the Hugging Face download couldn't be tested in this sandbox (network policy blocks `huggingface.co`). Try the "Smarter search" → "Download model & enable" button on a normal connection and confirm it actually downloads, caches, and that `/api/library/rag/status` reports `ready: true` afterwards.
+8. **Library mode's sorting accuracy item from the original handoff (Step 1/2, classification instead of clustering) is still open** — this pass covered the Library archive + RAG search only.
+9. **Not yet tested:** the Library's phone-access/share-link flow from an actual second device, and a real multi-day backup/restore cycle.
 
 ## Rules for working on this project
 - **Offline only.** No cloud AI, telemetry or remote fonts in the app. The owner's users have critical files.

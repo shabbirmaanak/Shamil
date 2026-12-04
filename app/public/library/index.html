@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0E1B2A" />
+  <title>Khidmat Guzar Library — Shamil</title>
+  <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="shell">
+    <nav class="side" id="side">
+      <div class="side-brand">
+        <img src="../icon.svg" alt="" />
+        <div><strong>Khidmat Guzar</strong><span>Library</span></div>
+      </div>
+      <a class="side-back" href="/">← Shamil sorter</a>
+
+      <div class="side-group">
+        <button class="side-item active" data-filter-category="">
+          <span class="dot all"></span> All documents <b id="countAll">0</b>
+        </button>
+      </div>
+
+      <div class="side-label">Categories</div>
+      <div class="side-group" id="categoryList"></div>
+
+      <div class="side-label">Status</div>
+      <div class="side-group" id="statusList"></div>
+
+      <div class="side-spacer"></div>
+
+      <button class="side-tool" id="smartSearchBtn">✨ <span>Smarter search</span></button>
+      <button class="side-tool" id="phoneToolBtn">📱 <span>Phone access</span></button>
+      <button class="side-tool" id="backupToolBtn">🗄 <span>Backup now</span></button>
+      <div class="side-credit">Developed by: <b>Shabbir Maanak</b></div>
+    </nav>
+
+    <main class="content">
+      <header class="topbar">
+        <button class="hamburger" id="hamburger" aria-label="Menu">☰</button>
+        <div class="searchwrap">
+          <input id="searchInput" type="search" placeholder="Search by title, tag, Mauze, notes — or describe what you need…" autocomplete="off" />
+          <span class="searchhint" id="searchHint"></span>
+        </div>
+        <button class="btn primary" id="addBtn">+ Add documents</button>
+      </header>
+
+      <section class="results" id="searchResults" hidden>
+        <h2>Search results</h2>
+        <div class="resultblock">
+          <h3>Exact matches</h3>
+          <div id="exactList" class="doclist"></div>
+        </div>
+        <div class="resultblock">
+          <h3>By meaning <span class="muted" id="semanticNote"></span></h3>
+          <div id="semanticList" class="passagelist"></div>
+        </div>
+        <button class="btn ghost" id="clearSearch">Clear search</button>
+      </section>
+
+      <section class="browse" id="browse">
+        <div class="browsehead">
+          <h1 id="browseTitle">All documents</h1>
+          <span class="count" id="browseCount"></span>
+        </div>
+        <div class="doclist" id="docList"></div>
+        <div class="empty" id="emptyState" hidden>
+          <p>No documents here yet.</p>
+          <button class="btn primary" id="emptyAddBtn">+ Add documents</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- drag & drop overlay -->
+  <div class="dropzone" id="dropzone" hidden><div>Drop files to add them to the Library</div></div>
+  <input type="file" id="fileInput" multiple hidden />
+
+  <!-- document detail drawer -->
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-inner" id="drawerBody"></div>
+  </aside>
+
+  <!-- generic modal (phone access / backup / smart search) -->
+  <div class="modal" id="modal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <button class="close" id="modalClose" aria-label="Close">×</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

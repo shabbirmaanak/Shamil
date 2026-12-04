@@ -20,7 +20,8 @@
     "tesseract.js": "^7.0.0"
   },
   "optionalDependencies": {
-    "@napi-rs/canvas": "^1.2.1"
+    "@napi-rs/canvas": "^1.2.1",
+    "@huggingface/transformers": "^4.3.2"
   },
   "author": "Shabbir Maanak",
   "license": "UNLICENSED",
