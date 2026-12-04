@@ -219,6 +219,7 @@ export function createLibraryHandler(state, ctx) {
     }
 
     if (p === '/api/library/rag/enable' && m === 'POST') {
+      if (!needRoot(res)) return;
       if (state.ragJob.running) return send(res, 409, { error: 'Already working' });
       state.ragJob = { running: true, phase: 'Downloading local search model…', pct: 0 };
       downloadModel(state.dataDir, (info) => {
@@ -229,7 +230,7 @@ export function createLibraryHandler(state, ctx) {
           await reindexAll(state).catch((err) => logError?.('reindex', err));
           state.ragJob = { running: false, phase: 'Smarter search is ready', pct: 100 };
         } else {
-          state.ragJob = { running: false, phase: 'Could not download the model: ' + r.error, pct: 0 };
+          state.ragJob = { running: false, phase: r.error, pct: 0 };
         }
       });
       return send(res, 202, { started: true });

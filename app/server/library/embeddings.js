@@ -150,8 +150,11 @@ export async function downloadModel(dataDir, onProgress) {
     return { ok: true };
   } catch (err) {
     const notInstalled = err?.code === 'ERR_MODULE_NOT_FOUND';
+    const networkIssue = /fetch failed|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN/i.test(String(err?.message || err?.cause?.message || err));
     const message = notInstalled
-      ? 'This copy of Shamil was built without the smarter-search engine (it is a large download kept out of the installer). Run Shamil from source with "npm install" to use it.'
+      ? 'Couldn\'t find the smarter-search engine files. Reinstall Shamil, or if running from source, run "npm install" in the app folder.'
+      : networkIssue
+      ? 'Couldn\'t reach the internet to download the model. Check your connection and try again — the lexical "by meaning" search still works fully offline in the meantime.'
       : String(err?.message || err);
     modelState = { enabled: false, ready: false, loading: false, error: message };
     pipelinePromise = null;

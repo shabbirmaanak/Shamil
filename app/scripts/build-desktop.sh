@@ -41,19 +41,22 @@ rm -rf "$PAY/node_modules/pdfjs-dist/web" "$PAY/node_modules/pdfjs-dist/build" "
        "$PAY/node_modules/pdfjs-dist/types" "$PAY/node_modules/@tesseract.js-data/ara/4.0.0" "$PAY/node_modules/@tesseract.js-data/eng/4.0.0"
 rm -rf "$PAY/node_modules/@napi-rs/canvas-"*            # platform binaries are added per platform below
 rm -f "$PAY/node_modules/tesseract.js-core/"*.wasm.js      # browser-only copies of the OCR engine (Node uses .js + .wasm)
-# The Library's optional "smarter search" model backend (@huggingface/transformers) pulls in
-# onnxruntime-node + onnxruntime-web + sharp — every platform's binaries bundled inside each
-# package, not split like @napi-rs/canvas's — which alone is ~400 MB. Dropping it here keeps
-# the installer at its original size. It means "Smarter search" is not available in the built
-# app (embeddings.js reports a clear message instead of failing oddly) — only in `npm start`
-# from source, where the optionalDependency is actually installed. The Library's default,
-# always-on lexical search (no model, no network) is unaffected either way.
-(cd "$PAY" && npm uninstall @huggingface/transformers --no-save --silent >/dev/null 2>&1 || true)
-# npm re-resolves optional platform binaries for @napi-rs/canvas as a side effect of the
-# uninstall above, which re-adds this build machine's own platform binary (e.g. Linux, when
-# cross-building the Mac app) — strip it again, after, not just before.
-rm -rf "$PAY/node_modules/@napi-rs/canvas-"*
+# The Library's optional "smarter search" model backend (@huggingface/transformers) needs
+# onnxruntime-node (native CPU inference) and depends on onnxruntime-web + sharp too, but in
+# Node.js it only ever runs through onnxruntime-node: backends/onnx.js picks it unconditionally
+# (apis.IS_NODE_ENV), and embedWithModel() never passes a device, so the execution provider is
+# always the default 'cpu' — onnxruntime-web's WASM/WebGPU binaries and sharp's image decoder
+# are dead weight for text embeddings. Both split their binaries per platform (like
+# @napi-rs/canvas), so the same per-platform strip-and-refetch below keeps them. Verified by
+# importing 'onnxruntime-web/webgpu' with its .wasm files removed (still imports fine — they're
+# only touched lazily, if a wasm/webgpu session is ever actually created) and by loading a real
+# model through onnxruntime-node directly (CPU session creation succeeds).
+rm -rf "$PAY/node_modules/onnxruntime-node/bin/napi-v6/linux"   # never shipped to either target
+find "$PAY/node_modules/onnxruntime-web/dist" -type f ! -name 'ort.webgpu.bundle.min.mjs' -delete
+rm -rf "$PAY/node_modules/@img/sharp-linux-"* "$PAY/node_modules/@img/sharp-libvips-linux-"* "$PAY/node_modules/@img/sharp-wasm32"
 CANVAS_VER="$(node -p "require('$PAY/node_modules/@napi-rs/canvas/package.json').version")"
+SHARP_VER="$(node -p "require('$PAY/node_modules/sharp/package.json').version")"
+LIBVIPS_VER="$(node -p "require('$PAY/node_modules/sharp/package.json').optionalDependencies['@img/sharp-libvips-darwin-arm64']")"
 
 # ---------------------------------------------------------------- 2. icons
 ICON="$WORK/icon"
@@ -91,6 +94,11 @@ cp "$ICON/Shamil.icns" "$APP/Contents/Resources/Shamil.icns"
 cp -R "$PAY" "$APP/Contents/Resources/app"
 fetch "@napi-rs/canvas-darwin-arm64@$CANVAS_VER" "$APP/Contents/Resources/app/node_modules/@napi-rs/canvas-darwin-arm64"
 fetch "@napi-rs/canvas-darwin-x64@$CANVAS_VER" "$APP/Contents/Resources/app/node_modules/@napi-rs/canvas-darwin-x64"
+fetch "@img/sharp-darwin-arm64@$SHARP_VER" "$APP/Contents/Resources/app/node_modules/@img/sharp-darwin-arm64"
+fetch "@img/sharp-darwin-x64@$SHARP_VER" "$APP/Contents/Resources/app/node_modules/@img/sharp-darwin-x64"
+fetch "@img/sharp-libvips-darwin-arm64@$LIBVIPS_VER" "$APP/Contents/Resources/app/node_modules/@img/sharp-libvips-darwin-arm64"
+fetch "@img/sharp-libvips-darwin-x64@$LIBVIPS_VER" "$APP/Contents/Resources/app/node_modules/@img/sharp-libvips-darwin-x64"
+rm -rf "$APP/Contents/Resources/app/node_modules/onnxruntime-node/bin/napi-v6/win32"   # mac payload: drop Windows binaries
 fetch "node-bin-darwin-arm64@$NODE_VERSION" "$WORK/n-mac-arm64"
 fetch "node-darwin-x64@$NODE_VERSION" "$WORK/n-mac-x64"
 cp "$WORK/n-mac-arm64/bin/node" "$APP/Contents/Resources/node/arm64/node"
@@ -105,6 +113,8 @@ WIN="$WORK/win"
 mkdir -p "$WIN/node"
 cp -R "$PAY" "$WIN/app"
 fetch "@napi-rs/canvas-win32-x64-msvc@$CANVAS_VER" "$WIN/app/node_modules/@napi-rs/canvas-win32-x64-msvc"
+fetch "@img/sharp-win32-x64@$SHARP_VER" "$WIN/app/node_modules/@img/sharp-win32-x64"
+rm -rf "$WIN/app/node_modules/onnxruntime-node/bin/napi-v6/darwin" "$WIN/app/node_modules/onnxruntime-node/bin/napi-v6/win32/arm64"  # win payload: keep only win32/x64
 fetch "node-win-x64@$NODE_VERSION" "$WORK/n-win-x64"
 cp "$WORK/n-win-x64/bin/node.exe" "$WIN/node/node.exe"
 cp "$ROOT/desktop/win/Shamil.vbs" "$WIN/Shamil.vbs"
