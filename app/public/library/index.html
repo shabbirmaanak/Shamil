@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0E1B2A" />
   <title>Khidmat Guzar Library — Shamil</title>
+  <!-- The sorter's own Library link is "/library" (no trailing slash). The server serves
+       this file for both "/library" and "/library/", but without this <base>, a browser
+       resolves "app.js"/"style.css" against "/library" as if "library" were a filename —
+       landing on the sorter's own root app.js/style.css instead of this page's. -->
+  <base href="/library/" />
   <link rel="icon" href="../icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="style.css" />
 </head>
